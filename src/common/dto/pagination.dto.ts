@@ -9,11 +9,13 @@ export class PaginationDto {
     example: 1,
     description: 'Номер страницы',
     minimum: 1,
+    maximum: 1000,
   })
   @Transform(normalizeNumber)
   @IsOptional()
   @IsInt({ message: 'Номер страницы должен быть целым числом' })
   @Min(1, { message: 'Номер страницы должен быть не меньше 1' })
+  @Max(1000, { message: 'Номер страницы не должен превышать 1000' })
   page?: number;
 
   @ApiPropertyOptional({
