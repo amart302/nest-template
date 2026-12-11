@@ -1,8 +1,6 @@
 import { Controller, Get, Version, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import type { ServiceMessageResponse } from '@/common/types/service-response.types';
-
 import { AppService } from './app.service';
 
 @Controller()
@@ -17,12 +15,11 @@ export class AppController {
     description: 'API доступен. Подключение к базе данных не проверяется.',
     schema: {
       example: {
-        success: true,
-        message: 'Hello World!',
+        status: 'Server is running',
       },
     },
   })
-  healthCheck(): ServiceMessageResponse {
+  healthCheck() {
     return this.appService.healthCheck();
   }
 }

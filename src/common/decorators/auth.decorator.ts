@@ -11,8 +11,7 @@ export function Auth(): ReturnType<typeof applyDecorators> {
       description: 'Пользователь не авторизован',
       schema: {
         example: {
-          success: false,
-          statusCode: 401,
+          code: 'HTTP_401',
           message: 'Пожалуйста, авторизуйтесь',
         },
       },

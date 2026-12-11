@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import type { ServiceMessageResponse } from '@/common/types/service-response.types';
-
 @Injectable()
 export class AppService {
-  healthCheck(): ServiceMessageResponse {
+  healthCheck() {
     return {
-      message: 'Hello World!',
+      status: 'Server is running',
     };
   }
 }
