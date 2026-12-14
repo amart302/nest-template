@@ -8,5 +8,8 @@ export const envValidationSchema = Joi.object({
   JWT_ACCESS_SECRET: Joi.string().min(16).required(),
   JWT_ACCESS_EXPIRES_IN: Joi.number().integer().positive().required(),
 
+  JWT_REFRESH_SECRET: Joi.string().min(16).required(),
+  JWT_REFRESH_EXPIRES_IN: Joi.number().integer().positive().required(),
+
   FRONTEND_URL: Joi.string().uri().required(),
 });
