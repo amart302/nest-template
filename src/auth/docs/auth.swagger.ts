@@ -6,7 +6,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
-import { authTokenExample, currentUserExample } from './auth.examples';
+import { authTokenExample, authUserExample } from './auth.examples';
 
 export function ApiLoginUser(): ReturnType<typeof applyDecorators> {
   return applyDecorators(
@@ -38,17 +38,13 @@ export function ApiLoginUser(): ReturnType<typeof applyDecorators> {
   );
 }
 
-export function ApiGetCurrentUser(): ReturnType<typeof applyDecorators> {
+export function ApiGetAuthUser(): ReturnType<typeof applyDecorators> {
   return applyDecorators(
     ApiOperation({ summary: 'Получение данных пользователя' }),
     ApiOkResponse({
       description: 'Данные пользователя получены',
       schema: {
-        example: {
-          success: true,
-          message: 'Данные пользователя получены',
-          data: currentUserExample,
-        },
+        example: authUserExample,
       },
     }),
   );

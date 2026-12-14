@@ -1,13 +1,13 @@
 # 🧩 Nest Template
 
-Шаблон API на NestJS с PostgreSQL, Prisma, проверкой переменных окружения, Swagger и единым форматом ответов.
+Шаблон API на NestJS с PostgreSQL, Prisma, проверкой переменных окружения, Swagger и единым форматом ошибок.
 
 ## Что входит в шаблон
 
 - **Основа:** NestJS и TypeScript.
 - **База данных:** PostgreSQL, Prisma Client и адаптер `@prisma/adapter-pg`.
 - **Docker:** Dockerfile для сборки API на Node.js 26 и Docker Compose для запуска PostgreSQL 17, применения миграций и запуска API.
-- **HTTP API:** версионирование через URL, настроенный `ValidationPipe`, CORS, Swagger, общий фильтр ошибок и перехватчик ответов.
+- **HTTP API:** версионирование через URL, настроенный `ValidationPipe`, CORS, Swagger и общий фильтр ошибок.
 - **Ограничение запросов:** глобальный `ThrottlerGuard` — до 100 запросов за 60 секунд с одного IP на каждый маршрут.
 - **Конфигурация:** `@nestjs/config` и проверка переменных окружения через Joi.
 - **Авторизация:** JWT-модуль, `AuthGuard`, декораторы `@Auth()` и `@CurrentUser()`.
@@ -146,28 +146,25 @@ npm run prisma:generate
 
 ## Авторизация
 
-`JwtAuthModule` подключён глобально и предоставляет `JwtService` с секретом и сроком действия из переменных окружения. В шаблоне подготовлена проверка access-токенов; вход, регистрация, выдача и обновление токенов, выход и проверка пользователя в базе пока не реализованы.
+`JwtAuthModule` подключён глобально. Секреты и сроки действия access- и refresh-токенов задаются отдельными переменными окружения.
 
-Для защиты маршрута или всего контроллера добавьте `@Auth()`. Guard ожидает заголовок `Authorization: Bearer <access_token>`, проверяет подпись JWT, срок действия при наличии `exp` и непустой строковый `sub`. После проверки в `request.user` записывается `{ sub }`, доступный через `@CurrentUser()`.
+- `POST /v1/auth/login` принимает `email` и `password`. При успешном входе возвращает `{ accessToken }` и устанавливает refresh-токен в cookie `refreshToken` с флагом `HttpOnly`. Маршруты регистрации, обновления токена и выхода пока не реализованы.
+- `GET /v1/auth/me` принимает заголовок `Authorization: Bearer <access_token>` и возвращает `{ id, role }` текущего пользователя.
+
+Для защиты маршрута или всего контроллера добавьте `@Auth()`. Guard проверяет подпись access-токена, срок его действия при наличии `exp` и формат UUID в `sub`. Затем он загружает пользователя из базы и записывает `{ id, role }` в `request.user`. Если пользователь отсутствует, guard возвращает `401`.
+
+В `AuthController` данные пользователя доступны через `@CurrentUser()`.
 
 ```ts
-import { Controller, Get } from '@nestjs/common';
-
-import { Auth } from '@/common/decorators/auth.decorator';
-import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import type { AuthUser } from '@/common/types/auth-user.types';
-
-@Controller('profile')
-export class ProfileController {
-  @Get()
-  @Auth()
-  getProfile(@CurrentUser() user: AuthUser) {
-    return user;
-  }
+@Get('me')
+@Auth()
+@ApiGetAuthUser()
+getMe(@CurrentUser() authUser: AuthUser) {
+  return this.authService.getMe(authUser);
 }
 ```
 
-Это пример защищённого маршрута `GET /v1/profile`. Маршруты без `@Auth()` остаются публичными; текущий health-маршрут также публичный. `@CurrentUser()` сам по себе не защищает маршрут и без guard может вернуть `undefined`.
+Защиту маршрута обеспечивает `@Auth()`. Если guard не заполнил `request.user`, декоратор `@CurrentUser()` возвращает `undefined`.
 
 В Swagger нажмите **Authorize** и вставьте JWT без префикса `Bearer`: Swagger добавит его к запросам защищённых маршрутов. Декоратор `@Auth()` также документирует ответ `401`. При ошибке авторизации API возвращает:
 

@@ -12,9 +12,10 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 
 import { accessJwtConfig, refreshJwtConfig } from '@/common/config/jwt.config';
+import type { AuthUser } from '@/common/types/auth-user.types';
 import { PrismaService } from '@/prisma/prisma.service';
 
-import { LoginDto } from './dto/login.dto';
+import type { LoginDto } from './dto/login.dto';
 import type { LoginResult } from './types/auth.types';
 
 @Injectable()
@@ -91,5 +92,13 @@ export class AuthService {
     this.logger.log(`Login completed successfully (userId=${user.id})`);
 
     return { accessToken, refreshToken, refreshExpiresAt };
+  }
+
+  getMe(authUser: AuthUser): AuthUser {
+    this.logger.log(
+      `Get current user completed successfully (userId=${authUser.id})`,
+    );
+
+    return authUser;
   }
 }
