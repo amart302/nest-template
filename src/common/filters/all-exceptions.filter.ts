@@ -1,63 +1,58 @@
 import {
-  ArgumentsHost,
+  type ArgumentsHost,
   Catch,
-  ExceptionFilter,
+  type ExceptionFilter,
   HttpException,
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import { Response } from 'express';
+import type { Response } from 'express';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost) {
-    const ctx = host.switchToHttp();
-    const res = ctx.getResponse<Response>();
-
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const response = host.switchToHttp().getResponse<Response>();
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const exceptionResponse =
-      exception instanceof HttpException ? exception.getResponse() : null;
-
-    const INTERNAL_SERVER_ERROR_MESSAGE = 'Внутренняя ошибка сервера';
-    let rawMessage: unknown;
-
-    if (status >= 500) {
+    if (!(exception instanceof HttpException) || status >= 500) {
       if (exception instanceof Error) {
         this.logger.error('Unhandled exception', exception.stack);
       } else {
         this.logger.error(`Unhandled exception (${String(exception)})`);
       }
 
-      rawMessage = INTERNAL_SERVER_ERROR_MESSAGE;
-    } else if (typeof exceptionResponse === 'string') {
-      rawMessage = exceptionResponse;
-    } else if (
-      typeof exceptionResponse === 'object' &&
-      exceptionResponse !== null &&
-      'message' in exceptionResponse
-    ) {
-      rawMessage = exceptionResponse.message;
-    } else {
-      rawMessage =
-        exception instanceof HttpException
-          ? exception.message
-          : INTERNAL_SERVER_ERROR_MESSAGE;
+      response.status(status).json({
+        code: 'INTERNAL_ERROR',
+        message: 'Внутренняя ошибка сервера',
+      });
+      return;
     }
 
-    const message = Array.isArray(rawMessage)
-      ? rawMessage.map(String)
-      : String(rawMessage);
+    const body = exception.getResponse();
+    let code = `HTTP_${status}`;
+    let message: string | string[] = exception.message;
 
-    res.status(status).json({
-      success: false,
-      statusCode: status,
-      message,
-    });
+    if (typeof body === 'string') {
+      message = body;
+    } else if (body !== null) {
+      if ('code' in body && typeof body.code === 'string') {
+        code = body.code;
+      }
+
+      if ('message' in body) {
+        if (typeof body.message === 'string') {
+          message = body.message;
+        } else if (Array.isArray(body.message)) {
+          message = body.message.map(String);
+        }
+      }
+    }
+
+    response.status(status).json({ code, message });
   }
 }

@@ -171,8 +171,7 @@ export class ProfileController {
 
 ```json
 {
-  "success": false,
-  "statusCode": 401,
+  "code": "HTTP_401",
   "message": "Пожалуйста, авторизуйтесь"
 }
 ```
@@ -340,7 +339,7 @@ Alias `@/` указывает на каталог `src/` и настроен ч�
 import { PrismaService } from './prisma.service';
 
 // Другие части проекта
-import type { ServiceMessageResponse } from '@/common/types/service-response.types';
+import type { AuthUser } from '@/common/types/auth-user.types';
 import { PrismaClient } from '@/generated/prisma/client';
 ```
 
