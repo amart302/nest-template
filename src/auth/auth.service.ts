@@ -2,17 +2,18 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import {
   BadRequestException,
-  Inject,
   Injectable,
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { ConfigType } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 
-import { accessJwtConfig, refreshJwtConfig } from '@/common/config/jwt.config';
-import type { AuthUser } from '@/common/types/auth-user.types';
+import type {
+  AccessTokenPayload,
+  AuthUser,
+} from '@/common/types/auth-user.types';
 import { PrismaService } from '@/prisma/prisma.service';
 
 import type { LoginDto } from './dto/login.dto';
@@ -25,19 +26,22 @@ export class AuthService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly jwtService: JwtService,
-    @Inject(accessJwtConfig.KEY)
-    private readonly accessConfig: ConfigType<typeof accessJwtConfig>,
-    @Inject(refreshJwtConfig.KEY)
-    private readonly refreshConfig: ConfigType<typeof refreshJwtConfig>,
+    private readonly configService: ConfigService,
   ) {}
 
-  private generateAccessToken(payload: { sub: string }): Promise<string> {
-    return this.jwtService.signAsync(payload, this.accessConfig);
+  private generateAccessToken(payload: AccessTokenPayload): Promise<string> {
+    return this.jwtService.signAsync(payload, {
+      secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      expiresIn: this.configService.getOrThrow<number>('JWT_ACCESS_EXPIRES_IN'),
+    });
   }
 
-  private generateRefreshToken(payload: { sub: string }): Promise<string> {
+  private generateRefreshToken(payload: AccessTokenPayload): Promise<string> {
     return this.jwtService.signAsync(payload, {
-      ...this.refreshConfig,
+      secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      expiresIn: this.configService.getOrThrow<number>(
+        'JWT_REFRESH_EXPIRES_IN',
+      ),
       jwtid: randomUUID(),
     });
   }
@@ -48,6 +52,8 @@ export class AuthService {
     const { email, password } = dto;
 
     if (Buffer.byteLength(password, 'utf-8') > 72) {
+      this.logger.warn('Login failed: password exceeds 72 bytes');
+
       throw new BadRequestException('Пароль слишком длинный');
     }
 
